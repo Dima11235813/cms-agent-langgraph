@@ -49,14 +49,14 @@ import type { BaseChatModel } from "@langchain/core/language_models/chat_models"
 
 export interface Logger {
   debug: (...args: any[]) => void;
-  info:  (...args: any[]) => void;
-  warn:  (...args: any[]) => void;
+  info: (...args: any[]) => void;
+  warn: (...args: any[]) => void;
   error: (...args: any[]) => void;
 }
 
 export interface Deps {
-  llm: BaseChatModel;         // e.g., new ChatOpenAI({ model: "gpt-4o-mini" })
-  logger: Logger;             // console or pino/winston wrapper
+  llm: BaseChatModel; // e.g., new ChatOpenAI({ model: "gpt-4o-mini" })
+  logger: Logger; // console or pino/winston wrapper
   // Optional future deps:
   // embeddings: Embeddings;
   // retriever: RetrieverLike;
@@ -86,7 +86,10 @@ export function makeResearch({ llm, logger }: Deps) {
       }),
     ]);
 
-    const researchNotes = typeof res.content === "string" ? res.content : JSON.stringify(res.content);
+    const researchNotes =
+      typeof res.content === "string"
+        ? res.content
+        : JSON.stringify(res.content);
 
     return {
       ...state,
@@ -127,12 +130,12 @@ export function buildGraph() {
   const deps: Deps = { llm, logger };
 
   const builder = new StateGraph(StateAnnotation)
-    .addNode("draftPlan",   makeDraftPlan(deps))
+    .addNode("draftPlan", makeDraftPlan(deps))
     .addNode("confirmPlan", makeConfirmPlan(deps))
-    .addNode("research",    makeResearch(deps))
-    .addNode("ideas",       makeIdeas(deps))
-    .addNode("writeArticle",makeWriteArticle(deps))
-    .addNode("title",       makeTitle(deps))
+    .addNode("research", makeResearch(deps))
+    .addNode("ideas", makeIdeas(deps))
+    .addNode("writeArticle", makeWriteArticle(deps))
+    .addNode("title", makeTitle(deps))
     .addEdge("__start__", "draftPlan")
     .addConditionalEdges("draftPlan", route)
     .addConditionalEdges("confirmPlan", route)
@@ -155,11 +158,11 @@ import { makeResearch } from "./research";
 
 const fakeLlm = {
   async invoke() {
-    return { content: "[\n { \"url\": \"https://a.com\", \"summary\": \"...\" }\n]" };
+    return { content: '[\n { "url": "https://a.com", "summary": "..." }\n]' };
   },
 } as any;
 
-const noopLogger = { debug(){}, info(){}, warn(){}, error(){} };
+const noopLogger = { debug() {}, info() {}, warn() {}, error() {} };
 
 it("returns researchNotes and appends AI message", async () => {
   const research = makeResearch({ llm: fakeLlm, logger: noopLogger });
@@ -243,11 +246,13 @@ export interface ExecContext extends Deps {
   abort?: AbortSignal;
 }
 
-export const withContext = (deps: Deps) => (extra: Partial<ExecContext> = {}): ExecContext => ({
-  ...deps,
-  requestId: extra.requestId ?? crypto.randomUUID(),
-  abort: extra.abort,
-});
+export const withContext =
+  (deps: Deps) =>
+  (extra: Partial<ExecContext> = {}): ExecContext => ({
+    ...deps,
+    requestId: extra.requestId ?? crypto.randomUUID(),
+    abort: extra.abort,
+  });
 ```
 
 Nodes still close over `deps`; you pass `ExecContext` where needed (e.g., to time-bound `llm.invoke`).
@@ -293,8 +298,8 @@ Then instrument nodes via `logger` and optional `tracer` in `Deps`. Keep it cons
 
 ## 🧯 Error Handling & Timeouts
 
-* Prefer **timeouts** on LLM calls; surface friendly errors in state.
-* Use typed `Result` helpers or exceptions; keep retry policies **outside** nodes when possible.
+- Prefer **timeouts** on LLM calls; surface friendly errors in state.
+- Use typed `Result` helpers or exceptions; keep retry policies **outside** nodes when possible.
 
 ```ts
 async function safeInvoke<T>(fn: () => Promise<T>, ms = 60_000): Promise<T> {
@@ -303,7 +308,9 @@ async function safeInvoke<T>(fn: () => Promise<T>, ms = 60_000): Promise<T> {
   try {
     // pass ctrl.signal to LLM if supported
     return await fn();
-  } finally { clearTimeout(t); }
+  } finally {
+    clearTimeout(t);
+  }
 }
 ```
 
@@ -311,8 +318,8 @@ async function safeInvoke<T>(fn: () => Promise<T>, ms = 60_000): Promise<T> {
 
 ## 🔁 Swapping Models / Multi-Model Strategy
 
-* Extend `Deps` with `writersLlm`, `researchLlm`, etc., or pass a **model router** that chooses based on token/temperature budget.
-* Keep node code **agnostic** of provider details.
+- Extend `Deps` with `writersLlm`, `researchLlm`, etc., or pass a **model router** that chooses based on token/temperature budget.
+- Keep node code **agnostic** of provider details.
 
 ---
 
@@ -338,7 +345,10 @@ export function makeDraftPlan({ llm, logger }: Deps) {
   return async function draftPlan(state: State) {
     const topic = state.topic;
     const res = await llm.invoke(`Draft a research plan for: ${topic}`);
-    const plan = typeof res.content === "string" ? res.content : JSON.stringify(res.content);
+    const plan =
+      typeof res.content === "string"
+        ? res.content
+        : JSON.stringify(res.content);
     logger.info("draftPlan:ok");
     return { ...state, plan };
   };
@@ -368,4 +378,3 @@ A: Small prototypes, yes. For many nodes + tests, explicit DI wins long-term.
 - **Nodes are factories** that close over a `Deps` object.
 - **All wiring in one file** (`buildGraph.ts`).
 - **No hidden globals** → better tests, simpler swaps, cleaner scaling.
-

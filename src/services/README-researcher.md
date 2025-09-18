@@ -6,11 +6,11 @@ Here’s a complete draft for **`README-researcher.md`**, designed to live along
 
 A **plug-and-play TypeScript module** for programmatic web research:
 
-* 🔎 **Search** a query (default: Tavily API)
-* 🌐 **Fetch** the top \~10 pages in parallel
-* ✂️ **Clean** each page to human-readable text (Readability + JSDOM)
-* 🧹 **Deduplicate & Filter** junk and tracking params
-* 📝 **Summarize** each article with a short extract
+- 🔎 **Search** a query (default: Tavily API)
+- 🌐 **Fetch** the top \~10 pages in parallel
+- ✂️ **Clean** each page to human-readable text (Readability + JSDOM)
+- 🧹 **Deduplicate & Filter** junk and tracking params
+- 📝 **Summarize** each article with a short extract
 
 No LLM tokens required — but you can easily drop in an LLM for better summaries.
 
@@ -35,11 +35,13 @@ import { research } from "./researcher";
 
 (async () => {
   const results = await research("site reliability patterns for web backends");
-  console.log(results.map(r => ({
-    url: r.url,
-    words: r.wordCount,
-    summary: r.excerpt
-  })));
+  console.log(
+    results.map((r) => ({
+      url: r.url,
+      words: r.wordCount,
+      summary: r.excerpt,
+    })),
+  );
 })();
 ```
 
@@ -49,8 +51,8 @@ You’ll get an array of `CleanArticle` objects:
 type CleanArticle = {
   url: string;
   title: string;
-  text: string;        // full clean text
-  excerpt?: string;    // short extract
+  text: string; // full clean text
+  excerpt?: string; // short extract
   wordCount: number;
 };
 ```
@@ -65,20 +67,20 @@ type CleanArticle = {
 
 2. **Fetch & Clean**
 
-   * `undici` for fast HTTP requests
-   * `jsdom` + `@mozilla/readability` to strip ads, navbars, etc.
-   * `remove-markdown` and some whitespace fixes for final plain text
+   - `undici` for fast HTTP requests
+   - `jsdom` + `@mozilla/readability` to strip ads, navbars, etc.
+   - `remove-markdown` and some whitespace fixes for final plain text
 
 3. **Deduplicate & Rank**
 
-   * Normalizes URLs (drops `utm_*`, `fbclid`, etc.)
-   * Filters very short or empty pages
-   * Sorts by word count so richer sources float to the top
+   - Normalizes URLs (drops `utm_*`, `fbclid`, etc.)
+   - Filters very short or empty pages
+   - Sorts by word count so richer sources float to the top
 
 4. **Summarize**
 
-   * A minimal heuristic (`simpleExtractiveSummary`) selects 2–3 long sentences for a quick preview.
-   * Plug in your favorite LLM for abstractive summaries if desired.
+   - A minimal heuristic (`simpleExtractiveSummary`) selects 2–3 long sentences for a quick preview.
+   - Plug in your favorite LLM for abstractive summaries if desired.
 
 ---
 
@@ -109,35 +111,38 @@ Outputs JSON with the top cleaned sources and brief excerpts.
 
 ## 5️⃣ Extending & Integrating
 
-* **Other search providers**
+- **Other search providers**
   Replace `tavilySearch()` with Bing, Google CSE, or SerpAPI. The rest of the pipeline stays identical.
 
-* **LangChain / LangGraph**
+- **LangChain / LangGraph**
   Wrap `research()` in a LangChain `tool` for LLM agents:
 
   ```ts
   import { tool } from "@langchain/core/tools";
   import { research } from "./researcher";
 
-  export const ResearchTool = tool(async ({ query }) => {
-    return research(query, 10);
-  }, { name: "web_research", description: "Retrieve 10 cleaned sources" });
+  export const ResearchTool = tool(
+    async ({ query }) => {
+      return research(query, 10);
+    },
+    { name: "web_research", description: "Retrieve 10 cleaned sources" },
+  );
   ```
 
-* **Abstractive Summaries**
+- **Abstractive Summaries**
   Pipe `CleanArticle.text` into an LLM for richer summarization.
 
-* **Content Storage**
+- **Content Storage**
   Save `CleanArticle` objects to a DB or index (e.g., Pinecone, Chroma) for later semantic search.
 
 ---
 
 ## 6️⃣ Hardening Tips
 
-* Add request **timeouts & retries** (use `AbortController` or libraries like `p-retry`).
-* Respect **robots.txt** if you expand crawling beyond public search APIs.
-* For long-running jobs, persist intermediate states (e.g., in a queue or DB).
-* Hash text snippets to **dedupe** mirrored content.
+- Add request **timeouts & retries** (use `AbortController` or libraries like `p-retry`).
+- Respect **robots.txt** if you expand crawling beyond public search APIs.
+- For long-running jobs, persist intermediate states (e.g., in a queue or DB).
+- Hash text snippets to **dedupe** mirrored content.
 
 ---
 

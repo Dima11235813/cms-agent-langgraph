@@ -26,8 +26,8 @@ type SearchResult = z.infer<typeof SearchResult>;
 export type CleanArticle = {
   url: string;
   title: string;
-  text: string;           // cleaned, readable text
-  excerpt?: string;       // short summary/extract
+  text: string; // cleaned, readable text
+  excerpt?: string; // short summary/extract
   wordCount: number;
 };
 
@@ -39,7 +39,15 @@ const normUrl = (u: string) => {
     const x = new URL(u);
     x.hash = "";
     // Optional: drop common tracking params
-    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid"].forEach(p => x.searchParams.delete(p));
+    [
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
+      "utm_term",
+      "utm_content",
+      "gclid",
+      "fbclid",
+    ].forEach((p) => x.searchParams.delete(p));
     return x.toString();
   } catch {
     return u;
@@ -56,13 +64,16 @@ const simpleExtractiveSummary = (txt: string, maxSentences = 3): string => {
   const sentences = txt
     .replace(/\s+/g, " ")
     .split(/(?<=[.?!])\s+/)
-    .filter(s => s.length > 60);
+    .filter((s) => s.length > 60);
   return sentences.slice(0, maxSentences).join(" ");
 };
 
 /** -------------------- 1) Search (Tavily) -------------------- **/
 
-async function tavilySearch(query: string, count = 10): Promise<SearchResult[]> {
+async function tavilySearch(
+  query: string,
+  count = 10,
+): Promise<SearchResult[]> {
   const apiKey = process.env.TAVILY_API_KEY;
   if (!apiKey) throw new Error("TAVILY_API_KEY is not set.");
 
@@ -103,7 +114,7 @@ async function fetchReadable(url: string): Promise<CleanArticle | null> {
   try {
     const res = await request(url, {
       method: "GET",
-      headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml" },
+      headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml" },
       maxRedirections: 2,
     });
 
@@ -123,7 +134,9 @@ async function fetchReadable(url: string): Promise<CleanArticle | null> {
     if (!textRaw) return null;
 
     // Normalize text
-    const text = removeMd(textRaw).replace(/\n{3,}/g, "\n\n").trim();
+    const text = removeMd(textRaw)
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
     if (isLikelyJunk(text)) return null;
 
     const excerpt = article?.excerpt?.trim() || simpleExtractiveSummary(text);
@@ -138,15 +151,18 @@ async function fetchReadable(url: string): Promise<CleanArticle | null> {
 
 /** -------------------- 3) Orchestrator -------------------- **/
 
-export async function research(query: string, take = 10): Promise<CleanArticle[]> {
+export async function research(
+  query: string,
+  take = 10,
+): Promise<CleanArticle[]> {
   // 1) Search
   const raw = await tavilySearch(query, take * 2); // overfetch to allow dedupe/failures
 
   // 2) Dedupe by normalized URL
   const seen = new Set<string>();
   const urls = raw
-    .map(r => normUrl(r.url))
-    .filter(u => {
+    .map((r) => normUrl(r.url))
+    .filter((u) => {
       if (seen.has(u)) return false;
       seen.add(u);
       return true;
@@ -161,8 +177,8 @@ export async function research(query: string, take = 10): Promise<CleanArticle[]
         // tiny stagger to be nice to servers
         await sleep(50 * i);
         return fetchReadable(u);
-      })
-    )
+      }),
+    ),
   );
 
   // 4) Filter nulls, slice to requested size, sort by length (longer ≈ richer)
@@ -175,21 +191,23 @@ export async function research(query: string, take = 10): Promise<CleanArticle[]
 
 if (require.main === module) {
   (async () => {
-    const q = process.argv.slice(2).join(" ") || "site reliability patterns for web backends";
+    const q =
+      process.argv.slice(2).join(" ") ||
+      "site reliability patterns for web backends";
     const out = await research(q, 10);
     console.log(
       JSON.stringify(
-        out.map(o => ({
+        out.map((o) => ({
           url: o.url,
           title: o.title,
           words: o.wordCount,
           excerpt: o.excerpt,
         })),
         null,
-        2
-      )
+        2,
+      ),
     );
-  })().catch(err => {
+  })().catch((err) => {
     console.error(err);
     process.exit(1);
   });

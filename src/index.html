@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Minimal LangGraph Client</title>
+<style>
+  body { font: 14px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; }
+  textarea { width: 100%; height: 8rem; }
+  pre { white-space: pre-wrap; background: #fafafa; padding: 1rem; border: 1px solid #eee; }
+  button { padding: .6rem 1rem; }
+</style>
+
+<h1>Send text → stream output</h1>
+<form id="f">
+  <textarea id="prompt" placeholder="Type your input..."></textarea>
+  <br />
+  <button>Send</button>
+</form>
+
+<h3>Output</h3>
+<pre id="out"></pre>
+
+<script>
+const form = document.getElementById("f");
+const promptEl = document.getElementById("prompt");
+const out = document.getElementById("out");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  out.textContent = ""; // clear
+
+  const res = await fetch("http://localhost:3000/api/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ input: promptEl.value })
+  });
+
+  if (!res.ok || !res.body) {
+    out.textContent = `Error: ${res.status} ${res.statusText}`;
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    out.textContent += decoder.decode(value, { stream: true });
+  }
+});
+</script>
