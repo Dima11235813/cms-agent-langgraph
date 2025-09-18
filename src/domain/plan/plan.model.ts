@@ -4,6 +4,7 @@ export enum Nodes {
   confirmPlan = "confirmPlan",
   research = "research",
   ideateFromResearch = "ideateFromResearch",
+  selectIdea = "selectIdea",
   writeArticle = "writeArticle",
   titleIdea = "titleIdea",
   END = "__end__",

@@ -48,7 +48,7 @@ function routeAfterIdeas(deps: Deps) {
       return Nodes.writeArticle;
     } else {
       deps.logger.info("No idea selected, returning to ideation.");
-      return Nodes.draftPlan;
+      return Nodes.ideateFromResearch;
     }
   };
 }

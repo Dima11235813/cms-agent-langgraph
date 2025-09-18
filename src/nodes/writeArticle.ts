@@ -1,4 +1,3 @@
-import { interrupt } from "@langchain/langgraph";
 import { AIMessage } from "@langchain/core/messages";
 import { Command } from "@langchain/langgraph";
 import { ArticleFromResearch } from "../domain/prompts/article.js";
@@ -36,8 +35,8 @@ export function makeWriteArticle({ llm, logger }: Deps) {
 
     // Build prompt with selected idea and research notes
     const prompt = ArticleFromResearch.systemPrompt(
-      selectedIdea,
       state.researchNotes.join("\n") || "No research notes available.",
+      selectedIdea,
     );
     // Invoke with prompt directly
     const ai = await llm.invoke(prompt);

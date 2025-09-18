@@ -3,6 +3,7 @@ import { makeDraftPlan } from "../nodes/draftPlan.js";
 // import { makeConfirmPlan } from "../nodes/confirmPlan.js";
 import { makeResearch } from "../nodes/research.js";
 import { makeIdeateFromResearch } from "../nodes/ideateFromResearch.js";
+import { selectIdeaInterupt } from "../nodes/selectIdeaInterupt.js";
 import { makeWriteArticle } from "../nodes/writeArticle.js";
 import { StateAnnotation } from "../state/schema.js";
 import { routeAfterIdeas } from "../state/routing.js";
@@ -17,6 +18,7 @@ export function buildGraph(deps:Deps) {
     // .addNode(Nodes.confirmPlan, makeConfirmPlan(deps))
     .addNode(Nodes.research, makeResearch(deps))
     .addNode(Nodes.ideateFromResearch, makeIdeateFromResearch(deps))
+    .addNode(Nodes.selectIdea, selectIdeaInterupt)
     .addNode(Nodes.writeArticle, makeWriteArticle(deps))
 
     // linear spine
@@ -24,6 +26,7 @@ export function buildGraph(deps:Deps) {
     .addEdge(Nodes.draftPlan, Nodes.research)
     // .addEdge(Nodes.draftPlan, Nodes.confirmPlan)
     .addEdge(Nodes.research, Nodes.ideateFromResearch)
+    .addEdge(Nodes.ideateFromResearch, Nodes.selectIdea)
     .addEdge(Nodes.writeArticle, Nodes.END)
 
     // conditionals
@@ -34,14 +37,11 @@ export function buildGraph(deps:Deps) {
     // )
 
     .addConditionalEdges(
-      Nodes.ideateFromResearch,
+      Nodes.selectIdea,
       routeAfterIdeas(deps),
       [
         Nodes.writeArticle,
-        // Need to create human in the loop for these
-        // Nodes.confirmPlan,
-        // Nodes.draftPlan,
-        // Nodes.ideateFromResearch,
+        Nodes.ideateFromResearch,
       ],
     );
 

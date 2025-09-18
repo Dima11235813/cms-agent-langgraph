@@ -29,6 +29,7 @@ export function makeResearch({ logger }: Deps) {
 
     return {
       messages: [...state.messages, assistantMsg],
+      researchNotes: [tempResearchMarkdownFile],
     };
   };
 }
